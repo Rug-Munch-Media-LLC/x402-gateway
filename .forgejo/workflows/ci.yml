@@ -8,6 +8,7 @@ on:
 
 jobs:
   lint:
+    timeout-minutes: 5
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,6 +20,7 @@ jobs:
         run: ruff format --check backend/app/
 
   test:
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -32,6 +34,7 @@ jobs:
         run: pytest tests/ -x -q -m "not integration" || echo "no tests yet"
 
   security:
+    timeout-minutes: 5
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,6 +46,7 @@ jobs:
           gitleaks detect --source . --no-banner
 
   structure-gate:
+    timeout-minutes: 5
     # Anti-god-module + anti-monkeypatch ratchet (baseline:
     # scripts/structure-baseline.json). Shrink freely; growth or NEW
     # offenders fail the build. Regenerate deliberately: --update-baseline.
@@ -52,4 +56,6 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Structure gate
-        run: python3 scripts/check-code-structure.py
+        run: |
+          python3 scripts/check-code-structure.py || { echo "structure-gate: FAIL"; exit 1; }
+          echo "structure-gate: PASS"
